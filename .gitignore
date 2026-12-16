@@ -1,0 +1,19 @@
+node_modules/
+.next/
+out/
+build/
+.env
+.env*.local
+*.tsbuildinfo
+next-env.d.ts
+.vercel
+.DS_Store
+npm-debug.log*
+prisma/dev.db*
+
+# local tooling and personal working files (not part of the site)
+.claude/
+/Sakib_Resume*.pdf
+/my_project.txt
+/portfolio.html
+/portfolio1.html

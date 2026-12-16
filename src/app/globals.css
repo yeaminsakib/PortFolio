@@ -1,0 +1,148 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --font-sans: var(--font-body, var(--font-jakarta)), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-code, var(--font-jetbrains)), ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-bg: var(--bg);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-card: var(--card);
+  --color-card-hover: var(--card-hover);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-secondary: var(--secondary);
+
+  --animate-marquee: marquee 40s linear infinite;
+  --animate-pulse-dot: pulse-dot 2s ease-in-out infinite;
+}
+
+/* ─── Palette: neutral zinc + one restrained emerald accent ───────────── */
+:root {
+  --bg: #fafafa;
+  --fg: #09090b;
+  --muted: #52525b;
+  --subtle: #a1a1aa;
+  --line: rgb(9 9 11 / 0.08);
+  --line-strong: rgb(9 9 11 / 0.16);
+  --card: rgb(255 255 255 / 0.72);
+  --card-hover: rgb(255 255 255 / 0.95);
+  --accent: #059669;
+  --accent-fg: #ffffff;
+  --accent-rgb: 5 150 105;
+  --secondary: #0891b2;
+  --dot: rgb(9 9 11 / 0.09);
+}
+
+.dark {
+  --bg: #08080a;
+  --fg: #fafafa;
+  --muted: #a1a1aa;
+  --subtle: #52525b;
+  --line: rgb(255 255 255 / 0.07);
+  --line-strong: rgb(255 255 255 / 0.14);
+  --card: rgb(255 255 255 / 0.025);
+  --card-hover: rgb(255 255 255 / 0.05);
+  --accent: #34d399;
+  --accent-fg: #03140d;
+  --accent-rgb: 52 211 153;
+  --secondary: #22d3ee;
+  --dot: rgb(255 255 255 / 0.07);
+}
+
+@keyframes marquee {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.8); }
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html.dark { color-scheme: dark; }
+  body {
+    @apply bg-bg text-fg font-sans antialiased;
+    padding-top: var(--banner-h, 0px);
+    font-feature-settings: "ss01", "cv11";
+    text-rendering: optimizeLegibility;
+  }
+  ::selection { background: rgb(var(--accent-rgb) / 0.25); }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  [id] { scroll-margin-top: 6rem; }
+}
+
+@utility glass {
+  background: var(--card);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+}
+
+@utility dot-grid {
+  background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+@utility mask-fade-x {
+  mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+}
+
+@utility mask-fade-b {
+  mask-image: linear-gradient(to bottom, black 55%, transparent);
+}
+
+/* ─── Article typography & code blocks ─────────────────────────────── */
+/* Use together with: className="prose prose-zinc dark:prose-invert prose-article" */
+.prose-article { max-width: none; }
+.prose-article :where(h2, h3) { @apply tracking-tight; }
+.prose-article :where(a) { color: var(--fg); }
+.prose-article :where(a):not(.heading-anchor) {
+  text-decoration-color: rgb(var(--accent-rgb) / 0.5);
+  text-underline-offset: 3px;
+}
+.prose-article :where(a):not(.heading-anchor):hover { text-decoration-color: var(--accent); }
+.prose-article .heading-anchor {
+  @apply ml-2 font-mono text-subtle no-underline opacity-0 transition-opacity;
+}
+.prose-article :where(h2, h3):hover .heading-anchor { opacity: 1; }
+.prose-article :where(code):not(pre code) {
+  @apply rounded-md border border-line bg-card px-1.5 py-0.5 font-mono text-[0.85em] font-normal;
+}
+.prose-article :where(code):not(pre code)::before,
+.prose-article :where(code):not(pre code)::after { content: none; }
+
+.prose-article figure[data-rehype-pretty-code-figure] { @apply relative my-6; }
+.prose-article pre {
+  @apply overflow-x-auto rounded-xl border border-line bg-card px-0 py-4 font-mono text-[13px] leading-relaxed;
+  color: var(--fg);
+}
+.prose-article pre > code { @apply grid bg-transparent p-0; counter-reset: line; }
+.prose-article pre [data-line] { @apply px-5; }
+.prose-article pre code span { color: var(--shiki-light); }
+.dark .prose-article pre code span { color: var(--shiki-dark); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

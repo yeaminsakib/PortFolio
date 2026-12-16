@@ -1,0 +1,323 @@
+// Portfolio data model.
+// Portability notes:
+//  • List-like fields (techStack, tags) are stored as comma-separated strings so the
+//    schema runs unchanged on PostgreSQL, MySQL and SQLite.
+//  • For MySQL, add `@db.Text` to long text fields (content, summary, excerpt, message).
+//  • Currently on SQLite (prisma/dev.db). For PostgreSQL, change the provider below.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Track {
+  PROFESSIONAL
+  ACADEMIC
+}
+
+enum InquiryType {
+  FREELANCE
+  ACADEMIC
+  GENERAL
+}
+
+enum MessageStatus {
+  UNREAD
+  READ
+  REPLIED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String?
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Project {
+  id             String   @id @default(cuid())
+  title          String
+  slug           String   @unique
+  summary        String
+  content        String
+  track          Track
+  techStack      String   @default("")
+  liveUrl        String?
+  repoUrl        String?
+  paperUrl       String?
+  coverImage     String?
+  featured       Boolean  @default(false)
+  visible        Boolean  @default(true)
+  status         String   @default("")
+  category       String   @default("")
+  gallery        String   @default("")
+  coverAlt       String?
+  seoTitle       String?
+  seoDescription String?
+  ogImage        String?
+  canonical      String?
+  noindex        Boolean  @default(false)
+  sortOrder      Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([track, sortOrder])
+}
+
+model Post {
+  id             String   @id @default(cuid())
+  title          String
+  slug           String   @unique
+  excerpt        String
+  content        String
+  category       String   @default("ENGINEERING")
+  tags           String   @default("")
+  coverImage     String?
+  published      Boolean  @default(false)
+  views          Int      @default(0)
+  readingTime    Int      @default(1)
+  coverAlt       String?
+  seoTitle       String?
+  seoDescription String?
+  ogImage        String?
+  canonical      String?
+  noindex        Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([published, createdAt])
+}
+
+model ContactMessage {
+  id           String        @id @default(cuid())
+  name         String
+  email        String
+  inquiryType  InquiryType   @default(GENERAL)
+  organization String?
+  budget       String?
+  timeline     String?
+  subject      String?
+  message      String
+  status       MessageStatus @default(UNREAD)
+  createdAt    DateTime      @default(now())
+
+  @@index([inquiryType, status, createdAt])
+}
+
+// ─── CMS: settings, pages, sections, media and content collections ────────────
+
+/// Key/value documents: general, theme, header, footer, banner, contact, blog, seo.
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+/// One row per routable page (system pages plus custom pages) — holds SEO.
+model Page {
+  id             String   @id @default(cuid())
+  key            String   @unique
+  kind           String   @default("system")
+  slug           String   @default("")
+  title          String
+  published      Boolean  @default(true)
+  seoTitle       String?
+  seoDescription String?
+  seoKeywords    String?
+  ogTitle        String?
+  ogDescription  String?
+  ogImage        String?
+  ogImageAlt     String?
+  canonical      String?
+  robots         String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+/// A configurable block on a page. `type` selects the component, `config` its content.
+model Section {
+  id          String   @id @default(cuid())
+  pageKey     String
+  type        String
+  anchor      String   @default("")
+  eyebrow     String   @default("")
+  title       String   @default("")
+  description String   @default("")
+  config      Json
+  sortOrder   Int      @default(0)
+  visible     Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([pageKey, sortOrder])
+}
+
+/// Uploaded files, stored in the database so they work on any host.
+model Media {
+  id        String   @id @default(cuid())
+  filename  String
+  mime      String
+  size      Int
+  folder    String   @default("")
+  alt       String   @default("")
+  data      Bytes
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([folder, createdAt])
+}
+
+model NavItem {
+  id        String   @id @default(cuid())
+  location  String   @default("header")
+  label     String
+  url       String
+  external  Boolean  @default(false)
+  parentId  String?
+  sortOrder Int      @default(0)
+  visible   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([location, sortOrder])
+}
+
+model SocialLink {
+  id            String   @id @default(cuid())
+  platform      String   @default("website")
+  label         String
+  url           String
+  handle        String   @default("")
+  showInFooter  Boolean  @default(true)
+  showInContact Boolean  @default(true)
+  sortOrder     Int      @default(0)
+  visible       Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Skill {
+  id          String   @id @default(cuid())
+  category    String
+  name        String
+  description String   @default("")
+  icon        String   @default("")
+  level       Int?
+  featured    Boolean  @default(false)
+  sortOrder   Int      @default(0)
+  visible     Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([category, sortOrder])
+}
+
+model Service {
+  id           String   @id @default(cuid())
+  title        String
+  description  String
+  icon         String   @default("ShieldCheck")
+  image        String?
+  deliverables String   @default("")
+  featured     Boolean  @default(false)
+  sortOrder    Int      @default(0)
+  visible      Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Experience {
+  id               String    @id @default(cuid())
+  role             String
+  company          String
+  location         String    @default("")
+  employmentType   String    @default("")
+  startDate        DateTime?
+  endDate          DateTime?
+  current          Boolean   @default(false)
+  periodLabel      String    @default("")
+  responsibilities String    @default("")
+  achievements     String    @default("")
+  tags             String    @default("")
+  logo             String?
+  sortOrder        Int       @default(0)
+  visible          Boolean   @default(true)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+}
+
+model Education {
+  id          String    @id @default(cuid())
+  degree      String
+  institution String
+  department  String    @default("")
+  startDate   DateTime?
+  endDate     DateTime?
+  current     Boolean   @default(false)
+  result      String    @default("")
+  description String    @default("")
+  logo        String?
+  sortOrder   Int       @default(0)
+  visible     Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Certification {
+  id            String    @id @default(cuid())
+  title         String
+  issuer        String    @default("")
+  issueDate     DateTime?
+  expiryDate    DateTime?
+  dateLabel     String    @default("")
+  credentialId  String    @default("")
+  credentialUrl String?
+  file          String?
+  description   String    @default("")
+  sortOrder     Int       @default(0)
+  visible       Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Achievement {
+  id          String   @id @default(cuid())
+  title       String
+  description String   @default("")
+  dateLabel   String   @default("")
+  url         String?
+  icon        String   @default("Award")
+  sortOrder   Int      @default(0)
+  visible     Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Testimonial {
+  id        String   @id @default(cuid())
+  name      String
+  role      String   @default("")
+  company   String   @default("")
+  quote     String
+  avatar    String?
+  sortOrder Int      @default(0)
+  visible   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Stat {
+  id        String   @id @default(cuid())
+  value     String
+  label     String
+  sortOrder Int      @default(0)
+  visible   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
