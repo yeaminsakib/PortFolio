@@ -323,9 +323,9 @@ All other admin changes are Next.js Server Actions in `src/actions/`:
 
 ## 11. Security
 
-- **Sessions:** signed JWT in an `httpOnly`, `sameSite=lax` cookie (`secure` in production), valid for 7 days. Checked by middleware and again in server code.
+- **Sessions:** signed JWT in an `httpOnly`, `sameSite=lax` cookie (`secure` in production), valid for 7 days. Middleware checks the signature; every admin page, API route and Server Action also checks the session version in the database, so signing out ends all sessions on all devices.
 - **Passwords:** bcrypt, cost 12.
-- **Rate limits:** login 5 attempts per 15 minutes; contact form 5 messages per 10 minutes, both per IP.
+- **Rate limits:** login 5 attempts per 15 minutes per IP, plus 10 failed attempts per 15 minutes per account; contact form 5 messages per 10 minutes per IP.
 - **Spam:** hidden honeypot field on the contact form.
 - **Uploads:** type whitelist checked from file contents, size limit, safe headers when served. Upload routes also check the request origin.
 - **Content:** raw HTML in Markdown is not rendered.

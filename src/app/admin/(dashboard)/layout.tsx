@@ -27,11 +27,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <ThemeToggle />
           </div>
           <AdminNav unread={unread} />
-          <div className="mt-auto hidden space-y-2 md:block">
+          <div className="mt-auto flex flex-wrap items-center justify-between gap-2 md:block md:space-y-2">
             <Link href="/" target="_blank" className="flex items-center gap-2 px-3 text-xs text-muted hover:text-fg">
               <ExternalLink className="size-3.5" /> View site
             </Link>
-            <p className="truncate px-3 font-mono text-[11px] text-subtle">{session.email}</p>
+            <p className="hidden truncate px-3 font-mono text-[11px] text-subtle md:block">{session.email}</p>
             <form action={logoutAction}>
               <button className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm text-muted transition-colors hover:bg-card-hover hover:text-fg">
                 <LogOut className="size-4" /> Sign out

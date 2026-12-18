@@ -5,8 +5,10 @@ import { pagePath } from "@/lib/cms/default-content";
 import { defaultsOf, mergeDefaults, type Values } from "@/lib/cms/fields";
 import { getSectionDef } from "@/lib/cms/sections";
 import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/auth";
 
 export default async function SectionPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdmin(); // the layout alone does not stop a page from being rendered
   const { id } = await params;
   const section = await prisma.section.findUnique({ where: { id } });
   const def = section && getSectionDef(section.type);

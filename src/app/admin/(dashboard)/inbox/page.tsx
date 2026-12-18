@@ -4,6 +4,7 @@ import { AdminPageTitle } from "@/components/admin/page-title";
 import { InboxTable } from "@/components/admin/inbox-table";
 import { prisma } from "@/lib/prisma";
 import { cn } from "@/lib/utils";
+import { requireAdmin } from "@/lib/auth";
 
 const typeFilters = [
   { value: "", label: "All" },
@@ -27,6 +28,7 @@ function href(type: string, status: string) {
 }
 
 export default async function InboxPage({ searchParams }: { searchParams: Promise<{ type?: string; status?: string }> }) {
+  await requireAdmin(); // the layout alone does not stop a page from being rendered
   const sp = await searchParams;
   const type = typeFilters.some((f) => f.value === sp.type) ? (sp.type ?? "") : "";
   const status = statusFilters.some((f) => f.value === sp.status) ? (sp.status ?? "") : "";

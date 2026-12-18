@@ -69,6 +69,9 @@ export async function saveResource(key: string, id: string | null, values: Value
   if (!def) return fail("Unknown content type.") as CmsResult<{ id: string }>;
   const parsed = buildZod(def.fields).safeParse(values);
   if (!parsed.success) return fail("Please fix the highlighted fields.", zodErrors(parsed.error)) as CmsResult<{ id: string }>;
+  const { startDate, endDate, current } = parsed.data as { startDate?: string; endDate?: string; current?: boolean };
+  if (!current && startDate && endDate && endDate < startDate)
+    return fail("Please fix the highlighted fields.", { endDate: ["The end date is before the start date"] }) as CmsResult<{ id: string }>;
   const data = toDbData(def, parsed.data);
   try {
     let row: { id: string };
@@ -86,9 +89,9 @@ export async function deleteResource(key: string, id: string): Promise<CmsResult
   await requireAdmin();
   const def = resources[key];
   if (!def) return fail("Unknown content type.");
-  await delegate(def.model).delete({ where: { id } }).catch(() => null);
+  const deleted = await delegate(def.model).delete({ where: { id } }).then(() => true, () => false);
   refreshSite();
-  return done();
+  return deleted ? done() : fail("It no longer exists — refresh the list.");
 }
 
 export async function toggleResource(key: string, id: string, field: string): Promise<CmsResult> {
@@ -268,6 +271,7 @@ export async function createPage(values: { title: string; slug: string }): Promi
   const title = String(values.title ?? "").trim();
   const slug = slugify(String(values.slug || values.title || ""));
   if (title.length < 2) return fail("Please fix the highlighted fields.", { title: ["Enter a page name"] }) as CmsResult<{ key: string }>;
+  if (title.length > 120) return fail("Please fix the highlighted fields.", { title: ["Page name is too long (120 characters at most)"] }) as CmsResult<{ key: string }>;
   if (!slug || slug.length < 2) return fail("Please fix the highlighted fields.", { slug: ["Enter a URL slug"] }) as CmsResult<{ key: string }>;
   if (RESERVED_SLUGS.includes(slug)) return fail("Please fix the highlighted fields.", { slug: ["This URL is reserved by the site"] }) as CmsResult<{ key: string }>;
   const exists = await prisma.page.findFirst({ where: { OR: [{ slug }, { key: `page-${slug}` }] } });
@@ -333,9 +337,9 @@ export async function deleteNavItem(id: string): Promise<CmsResult> {
   await requireAdmin();
   // Children are removed with their parent (cascade); otherwise they would become orphans.
   await prisma.navItem.deleteMany({ where: { parentId: id } });
-  await prisma.navItem.delete({ where: { id } }).catch(() => null);
+  const deleted = await prisma.navItem.delete({ where: { id } }).then(() => true, () => false);
   refreshSite();
-  return done();
+  return deleted ? done() : fail("It no longer exists — refresh the list.");
 }
 
 export async function reorderNav(location: "header" | "footer", ids: string[]): Promise<CmsResult> {
@@ -358,9 +362,9 @@ export async function deleteMedia(id: string): Promise<CmsResult<MediaUsage[]>> 
   if (usage.length > 0) {
     return { ok: false, error: `This file is in use in ${usage.length} place${usage.length === 1 ? "" : "s"} and can't be deleted.`, data: usage };
   }
-  await prisma.media.delete({ where: { id } }).catch(() => null);
+  const deleted = await prisma.media.delete({ where: { id } }).then(() => true, () => false);
   revalidatePath("/admin/media");
-  return done();
+  return deleted ? done() : (fail("It no longer exists — refresh the list.") as CmsResult<MediaUsage[]>);
 }
 
 const mediaMetaSchema = buildZod([
@@ -374,7 +378,7 @@ export async function updateMedia(id: string, values: Values): Promise<CmsResult
   const parsed = mediaMetaSchema.safeParse(values);
   if (!parsed.success) return fail("Please fix the highlighted fields.", zodErrors(parsed.error));
   const folder = parsed.data.folder.replace(/[^\w\- ]/g, "").trim();
-  await prisma.media.update({ where: { id }, data: { filename: parsed.data.filename.replace(/[\\/]/g, "-"), alt: parsed.data.alt, folder } }).catch(() => null);
+  const updated = await prisma.media.update({ where: { id }, data: { filename: parsed.data.filename.replace(/[\\/]/g, "-"), alt: parsed.data.alt, folder } }).then(() => true, () => false);
   revalidatePath("/admin/media");
-  return done();
+  return updated ? done() : fail("It no longer exists — refresh the list.");
 }

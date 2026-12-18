@@ -4,7 +4,7 @@ import { SignJWT, jwtVerify } from "jose";
 export const SESSION_COOKIE = "admin_session";
 export const SESSION_MAX_AGE = 60 * 60 * 24 * 7; // 7 days
 
-export type SessionPayload = { sub: string; email: string };
+export type SessionPayload = { sub: string; email: string; ver: number };
 
 function getSecret() {
   const secret = process.env.AUTH_SECRET;
@@ -15,7 +15,7 @@ function getSecret() {
 }
 
 export async function signSession(payload: SessionPayload): Promise<string> {
-  return new SignJWT({ email: payload.email })
+  return new SignJWT({ email: payload.email, ver: payload.ver })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(payload.sub)
     .setIssuedAt()
@@ -28,7 +28,7 @@ export async function verifySession(token: string | undefined | null): Promise<S
   try {
     const { payload } = await jwtVerify(token, getSecret(), { algorithms: ["HS256"] });
     if (typeof payload.sub !== "string" || typeof payload.email !== "string") return null;
-    return { sub: payload.sub, email: payload.email };
+    return { sub: payload.sub, email: payload.email, ver: typeof payload.ver === "number" ? payload.ver : 0 };
   } catch {
     return null;
   }

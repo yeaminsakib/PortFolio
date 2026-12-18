@@ -2,8 +2,10 @@ import { AdminPageTitle } from "@/components/admin/page-title";
 import { PagesManager } from "@/components/admin/pages-manager";
 import { pagePath } from "@/lib/cms/default-content";
 import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/auth";
 
 export default async function PagesAdmin() {
+  await requireAdmin(); // the layout alone does not stop a page from being rendered
   const [pages, sections] = await Promise.all([
     prisma.page.findMany({ orderBy: { createdAt: "asc" } }),
     prisma.section.groupBy({ by: ["pageKey", "visible"], _count: { _all: true } }),

@@ -5,7 +5,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { createSession, destroySession } from "@/lib/auth";
-import { getClientIp, rateLimit } from "@/lib/rate-limit";
+import { getClientIp, isLimited, rateLimit } from "@/lib/rate-limit";
 import { loginSchema, type ActionState } from "@/lib/validations";
 
 // Hash compared against when the email does not exist, so response timing stays similar.
@@ -28,9 +28,15 @@ export async function loginAction(_prev: ActionState, formData: FormData): Promi
   });
   if (!parsed.success) return { fieldErrors: parsed.error.flatten().fieldErrors };
 
+  const accountKey = `login-fail:${parsed.data.email.toLowerCase()}`;
+  if (isLimited(accountKey, 10)) return { error: "Too many attempts. Try again in 15 minutes." };
+
   const user = await prisma.user.findUnique({ where: { email: parsed.data.email } });
   const valid = await bcrypt.compare(parsed.data.password, user?.passwordHash ?? (await getDummyHash()));
-  if (!user || !valid) return { error: "Invalid email or password." };
+  if (!user || !valid) {
+    rateLimit(accountKey, 10, 15 * 60 * 1000);
+    return { error: "Invalid email or password." };
+  }
 
   await createSession(user);
 

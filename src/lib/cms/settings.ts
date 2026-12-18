@@ -354,7 +354,7 @@ const blogFields: Field[] = [
     span: 2,
     max: 20,
     fields: [
-      { name: "value", label: "Key (used in the database)", type: "slug", required: true, hint: "Lowercase, e.g. security-notes. Changing it later orphans existing posts." },
+      { name: "value", label: "Key (used in the database)", type: "slug", anyCase: true, required: true, hint: "e.g. security-notes. Changing it later orphans existing posts." },
       { name: "label", label: "Label", type: "text", required: true },
     ],
   },

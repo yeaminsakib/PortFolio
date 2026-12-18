@@ -10,10 +10,9 @@ export async function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
-  if (pathname === "/admin/login") {
-    if (session) return NextResponse.redirect(new URL("/admin", req.url));
-    return NextResponse.next();
-  }
+  // Signed-in visitors are redirected by the login page itself: only the server can tell whether
+  // a validly signed token has since been signed out, and guessing here would loop.
+  if (pathname === "/admin/login") return NextResponse.next();
 
   if (!session) {
     const url = new URL("/admin/login", req.url);

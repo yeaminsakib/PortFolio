@@ -7,8 +7,10 @@ import { siteUrl } from "@/lib/cms/data";
 import { pagePath } from "@/lib/cms/default-content";
 import { prisma } from "@/lib/prisma";
 import { cn } from "@/lib/utils";
+import { requireAdmin } from "@/lib/auth";
 
 export default async function PageEditor({ params, searchParams }: { params: Promise<{ key: string }>; searchParams: Promise<{ tab?: string }> }) {
+  await requireAdmin(); // the layout alone does not stop a page from being rendered
   const { key } = await params;
   const { tab } = await searchParams;
   const page = await prisma.page.findUnique({ where: { key } });

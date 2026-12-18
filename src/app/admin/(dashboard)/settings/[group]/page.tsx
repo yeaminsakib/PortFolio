@@ -6,8 +6,10 @@ import { getSettings } from "@/lib/cms/data";
 import { isSettingGroup, settingGroupKeys, settingGroups } from "@/lib/cms/settings";
 import type { Values } from "@/lib/cms/fields";
 import { cn } from "@/lib/utils";
+import { requireAdmin } from "@/lib/auth";
 
 export default async function SettingsPage({ params }: { params: Promise<{ group: string }> }) {
+  await requireAdmin(); // the layout alone does not stop a page from being rendered
   const { group } = await params;
   if (!isSettingGroup(group)) notFound();
   const def = settingGroups[group];

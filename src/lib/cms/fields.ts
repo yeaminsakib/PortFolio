@@ -24,6 +24,8 @@ export type Field = Base &
         rows?: number;
         /** Autocomplete values for plain text inputs. */
         suggestions?: string[];
+        /** "slug" fields only: also accept capitals and underscores (stored keys such as ACADEMIC_RESEARCH). */
+        anyCase?: boolean;
       }
     | { type: "number"; min?: number; max?: number }
     | { type: "boolean" }
@@ -39,6 +41,7 @@ export type Values = Record<string, unknown>;
 
 const URL_RE = /^(https?:\/\/|mailto:|tel:|\/|#)/i;
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const KEY_RE = /^[A-Za-z0-9]+(?:[_-][A-Za-z0-9]+)*$/;
 const COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
 const defaultMax: Record<string, number> = {
@@ -92,7 +95,10 @@ function fieldSchema(f: Field): z.ZodTypeAny {
       if (f.type === "color") out = s.refine((v) => v === "" || COLOR_RE.test(v), "Use a hex colour like #059669");
       if (f.type === "date") out = s.refine((v) => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v), "Use a valid date");
       if (f.type === "month") out = s.refine((v) => v === "" || /^\d{4}-\d{2}$/.test(v), "Use a valid month");
-      if (f.type === "slug") out = s.refine((v) => v === "" || SLUG_RE.test(v), "Use lowercase letters, numbers and hyphens");
+      if (f.type === "slug")
+        out = f.anyCase
+          ? s.refine((v) => v === "" || KEY_RE.test(v), "Use letters, numbers, hyphens or underscores")
+          : s.refine((v) => v === "" || SLUG_RE.test(v), "Use lowercase letters, numbers and hyphens");
       return z.preprocess((v) => (v == null ? "" : v), out);
     }
   }

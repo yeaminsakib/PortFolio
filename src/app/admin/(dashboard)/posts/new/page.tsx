@@ -1,8 +1,10 @@
 import { AdminPageTitle } from "@/components/admin/page-title";
 import { PostEditor } from "@/components/admin/post-editor";
 import { getSettings } from "@/lib/cms/data";
+import { requireAdmin } from "@/lib/auth";
 
 export default async function NewPostPage() {
+  await requireAdmin(); // the layout alone does not stop a page from being rendered
   const blog = await getSettings("blog");
   return (
     <>

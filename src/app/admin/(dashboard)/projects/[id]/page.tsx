@@ -3,8 +3,10 @@ import { AdminPageTitle } from "@/components/admin/page-title";
 import { ProjectEditor } from "@/components/admin/project-editor";
 import { prisma } from "@/lib/prisma";
 import { toLines } from "@/lib/utils";
+import { requireAdmin } from "@/lib/auth";
 
 export default async function EditProjectPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdmin(); // the layout alone does not stop a page from being rendered
   const { id } = await params;
   const p = await prisma.project.findUnique({ where: { id } });
   if (!p) notFound();

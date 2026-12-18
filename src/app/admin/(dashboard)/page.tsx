@@ -4,8 +4,10 @@ import { AdminPageTitle } from "@/components/admin/page-title";
 import { resourceList } from "@/lib/cms/resources";
 import { prisma } from "@/lib/prisma";
 import { formatDate } from "@/lib/utils";
+import { requireAdmin } from "@/lib/auth";
 
 export default async function AdminHome() {
+  await requireAdmin(); // the layout alone does not stop a page from being rendered
   const [posts, published, projects, hiddenProjects, unread, views, recent, pages, sections, media, nav, ...counts] = await Promise.all([
     prisma.post.count(),
     prisma.post.count({ where: { published: true } }),

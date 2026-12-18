@@ -4,8 +4,10 @@ import { ResourceManager } from "@/components/admin/resource-manager";
 import { ContentTabs } from "@/components/admin/content-tabs";
 import { prisma } from "@/lib/prisma";
 import { resources } from "@/lib/cms/resources";
+import { requireAdmin } from "@/lib/auth";
 
 export default async function ContentPage({ params }: { params: Promise<{ resource: string }> }) {
+  await requireAdmin(); // the layout alone does not stop a page from being rendered
   const { resource } = await params;
   const def = resources[resource];
   if (!def) notFound();

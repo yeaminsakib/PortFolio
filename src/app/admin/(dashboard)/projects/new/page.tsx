@@ -1,7 +1,9 @@
 import { AdminPageTitle } from "@/components/admin/page-title";
 import { ProjectEditor } from "@/components/admin/project-editor";
+import { requireAdmin } from "@/lib/auth";
 
-export default function NewProjectPage() {
+export default async function NewProjectPage() {
+  await requireAdmin(); // the layout alone does not stop a page from being rendered
   return (
     <>
       <AdminPageTitle title="New project" />

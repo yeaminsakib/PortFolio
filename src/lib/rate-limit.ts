@@ -26,6 +26,12 @@ export function rateLimit(key: string, limit: number, windowMs: number) {
   };
 }
 
+/** True when `key` has already used up its allowance; does not count as an attempt. */
+export function isLimited(key: string, limit: number) {
+  const bucket = store.get(key);
+  return !!bucket && bucket.resetAt > Date.now() && bucket.count >= limit;
+}
+
 export function getClientIp(headers: Headers): string {
   const forwarded = headers.get("x-forwarded-for");
   if (forwarded) return forwarded.split(",")[0]!.trim();

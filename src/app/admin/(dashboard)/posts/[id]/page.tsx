@@ -3,8 +3,10 @@ import { AdminPageTitle } from "@/components/admin/page-title";
 import { PostEditor } from "@/components/admin/post-editor";
 import { getSettings } from "@/lib/cms/data";
 import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/auth";
 
 export default async function EditPostPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdmin(); // the layout alone does not stop a page from being rendered
   const { id } = await params;
   const [post, blog] = await Promise.all([prisma.post.findUnique({ where: { id } }), getSettings("blog")]);
   if (!post) notFound();

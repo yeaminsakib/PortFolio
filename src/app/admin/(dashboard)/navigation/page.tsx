@@ -2,8 +2,10 @@ import { AdminPageTitle } from "@/components/admin/page-title";
 import { NavManager, type NavRow } from "@/components/admin/nav-manager";
 import { pagePath } from "@/lib/cms/default-content";
 import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/auth";
 
 export default async function NavigationPage() {
+  await requireAdmin(); // the layout alone does not stop a page from being rendered
   const [items, pages] = await Promise.all([prisma.navItem.findMany({ orderBy: { sortOrder: "asc" } }), prisma.page.findMany({ orderBy: { createdAt: "asc" } })]);
   return (
     <>

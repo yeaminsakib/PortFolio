@@ -15,7 +15,8 @@
     "db:seed": "prisma db seed",
     "admin:password": "node scripts/set-admin.mjs",
     "db:studio": "prisma studio",
-    "db:seed-cms": "tsx prisma/seed-cms.ts"
+    "db:seed-cms": "tsx prisma/seed-cms.ts",
+    "test:e2e": "playwright test -c QA_Test_Results/Automated_Tests/playwright.config.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts && tsx prisma/seed-cms.ts"
@@ -48,6 +49,8 @@
     "zod": "^3.25.76"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.1.13",
     "@tailwindcss/typography": "^0.5.16",
     "@types/node": "^22.18.0",
