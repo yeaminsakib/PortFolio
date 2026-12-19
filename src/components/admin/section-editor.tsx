@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
+import { sectionContent } from "@/lib/cms/section-content";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { saveSection } from "@/actions/cms";
@@ -76,6 +77,13 @@ export function SectionEditor({
           <ExternalLink className="size-4" /> View page
         </Link>
       </div>
+
+      {sectionContent[type] && (
+        <p className="mb-5 rounded-2xl border border-line bg-card px-5 py-3 text-sm text-muted">
+          This screen changes the section’s heading. The items shown inside it are managed separately:{" "}
+          <Link href={sectionContent[type]!.href} className="text-accent hover:underline">{sectionContent[type]!.label}</Link>
+        </p>
+      )}
 
       <div className="space-y-5">
         {metaFields.length > 0 && (

@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { SaveBar } from "@/components/admin/save-bar";
+import { useDraft } from "@/components/admin/use-draft";
 import { ChevronDown, ChevronUp, ExternalLink, GripVertical, Pencil, Plus, Search, Star, Trash2 } from "lucide-react";
 import { deleteProject, reorderProjects, toggleProjectFlag } from "@/actions/projects";
 import { inputCls } from "@/components/admin/form-bits";
@@ -15,7 +17,8 @@ const PAGE_SIZE = 10;
 export function ProjectsManager({ initial }: { initial: ProjectRow[] }) {
   const router = useRouter();
   const toast = useToast();
-  const [rows, setRows] = useState(initial);
+  const draft = useDraft(initial, { toggle: (id, key) => toggleProjectFlag(id, key as "featured" | "visible"), reorder: reorderProjects });
+  const rows = draft.rows;
   const [q, setQ] = useState("");
   const [track, setTrack] = useState("");
   const [vis, setVis] = useState("all");
@@ -23,7 +26,6 @@ export function ProjectsManager({ initial }: { initial: ProjectRow[] }) {
   const [page, setPage] = useState(1);
   const [deleting, setDeleting] = useState<ProjectRow | null>(null);
   const [pending, start] = useTransition();
-  useEffect(() => setRows(initial), [initial]);
 
   const list = useMemo(() => {
     const n = q.trim().toLowerCase();
@@ -38,33 +40,9 @@ export function ProjectsManager({ initial }: { initial: ProjectRow[] }) {
   // Reordering only makes sense inside one track.
   const canDrag = sort === "manual" && visible.length > 1 && new Set(visible.map((v) => v.track)).size === 1;
 
-  const reorder = (ids: string[]) => {
-    const slots = ids.map((id) => rows.find((r) => r.id === id)!.sortOrder).sort((a, b) => a - b);
-    const distinct = new Set(slots).size === slots.length;
-    setRows((rs) => rs.map((r) => (ids.includes(r.id) ? { ...r, sortOrder: distinct ? slots[ids.indexOf(r.id)] : slots[0] + ids.indexOf(r.id) } : r)));
-    start(async () => {
-      const res = await reorderProjects(ids);
-      if (!res.ok) {
-        toast.error(res.error ?? "Could not reorder.");
-        setRows(initial);
-      } else {
-        toast.success("Project order saved");
-        router.refresh();
-      }
-    });
-  };
-  const sortable = useSortable(visible, reorder);
+  const sortable = useSortable(visible, draft.reorder);
 
-  function flag(r: ProjectRow, f: "featured" | "visible") {
-    setRows((rs) => rs.map((x) => (x.id === r.id ? { ...x, [f]: !x[f] } : x)));
-    start(async () => {
-      const res = await toggleProjectFlag(r.id, f);
-      if (!res.ok) {
-        toast.error(res.error ?? "Could not update.");
-        setRows(initial);
-      } else router.refresh();
-    });
-  }
+  const flag = (r: ProjectRow, f: "featured" | "visible") => draft.toggle(r.id, f);
 
   function remove() {
     if (!deleting) return;
@@ -149,6 +127,8 @@ export function ProjectsManager({ initial }: { initial: ProjectRow[] }) {
           <p className="mt-4 text-xs text-subtle">{canDrag ? "Drag rows (or use the arrows) to change the order." : "To reorder, choose one track and “Manual order”."}</p>
         </>
       )}
+
+      <SaveBar dirty={draft.dirty} pending={draft.pending} error={draft.error} onSave={draft.save} extra={draft.dirty && <button type="button" className={btnGhost} onClick={draft.discard}>Discard</button>} />
 
       <ConfirmDialog open={!!deleting} title="Delete project?" message={<p>“{deleting?.title}” will be permanently deleted. To keep it, hide it instead.</p>} busy={pending} onConfirm={remove} onCancel={() => setDeleting(null)} />
     </>

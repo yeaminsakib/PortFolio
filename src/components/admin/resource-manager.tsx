@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { SaveBar } from "@/components/admin/save-bar";
+import { useDraft } from "@/components/admin/use-draft";
 import { ExternalLink, GripVertical, Loader2, Pencil, Plus, Search, Trash2, ChevronUp, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { deleteResource, reorderResource, saveResource, toggleResource } from "@/actions/cms";
@@ -20,7 +22,8 @@ export function ResourceManager({ resourceKey, initialRows }: { resourceKey: str
   const def = resources[resourceKey];
   const router = useRouter();
   const toast = useToast();
-  const [rows, setRows] = useState(initialRows);
+  const draft = useDraft(initialRows, { toggle: (id, key) => toggleResource(resourceKey, id, key), reorder: (ids) => reorderResource(resourceKey, ids) });
+  const rows = draft.rows;
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState("");
   const [vis, setVis] = useState<"all" | "visible" | "hidden">("all");
@@ -31,8 +34,6 @@ export function ResourceManager({ resourceKey, initialRows }: { resourceKey: str
   const [formError, setFormError] = useState("");
   const [deleting, setDeleting] = useState<Row | null>(null);
   const [pending, start] = useTransition();
-
-  useEffect(() => setRows(initialRows), [initialRows]);
 
   const filterValues = useMemo(() => (def.filterField ? [...new Set(rows.map((r) => String(r[def.filterField!] ?? "")).filter(Boolean))].sort() : []), [rows, def.filterField]);
 
@@ -55,22 +56,7 @@ export function ResourceManager({ resourceKey, initialRows }: { resourceKey: str
   const current = Math.min(page, pageCount);
   const visibleRows = list.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
 
-  const reorder = (ids: string[]) => {
-    // Optimistic: swap the sort slots of the moved rows locally, then persist.
-    const slots = ids.map((id) => rows.find((r) => r.id === id)!.sortOrder).sort((a, b) => a - b);
-    const distinct = new Set(slots).size === slots.length;
-    setRows((rs) => rs.map((r) => (ids.includes(r.id) ? { ...r, sortOrder: distinct ? slots[ids.indexOf(r.id)] : (slots[0] ?? 0) + ids.indexOf(r.id) } : r)));
-    start(async () => {
-      const res = await reorderResource(resourceKey, ids);
-      if (!res.ok) {
-        toast.error(res.error ?? "Could not reorder.");
-        setRows(initialRows);
-      } else {
-        router.refresh();
-      }
-    });
-  };
-  const sortable = useSortable(visibleRows, reorder);
+  const sortable = useSortable(visibleRows, draft.reorder);
   const canDrag = sort === "manual";
 
   function openEditor(row: Row | null) {
@@ -86,6 +72,7 @@ export function ResourceManager({ resourceKey, initialRows }: { resourceKey: str
       if (res.ok) {
         toast.success(editing.id ? `${cap(def.singular)} updated` : `${cap(def.singular)} added`);
         setEditing(null);
+        if (editing.id) draft.forget(editing.id);
         router.refresh();
       } else {
         setErrors(res.fieldErrors ?? {});
@@ -94,16 +81,7 @@ export function ResourceManager({ resourceKey, initialRows }: { resourceKey: str
     });
   }
 
-  function toggle(row: Row, key: string) {
-    setRows((rs) => rs.map((r) => (r.id === row.id ? { ...r, [key]: !r[key] } : r)));
-    start(async () => {
-      const res = await toggleResource(resourceKey, row.id, key);
-      if (!res.ok) {
-        toast.error(res.error ?? "Could not update.");
-        setRows(initialRows);
-      } else router.refresh();
-    });
-  }
+  const toggle = (row: Row, key: string) => draft.toggle(row.id, key);
 
   function remove() {
     if (!deleting) return;
@@ -224,6 +202,8 @@ export function ResourceManager({ resourceKey, initialRows }: { resourceKey: str
         </Link>
         {canDrag ? " · Drag rows (or use the arrows) to change the order." : " · Switch to “Manual order” to reorder."}
       </p>
+
+      <SaveBar dirty={draft.dirty} pending={draft.pending} error={draft.error} onSave={draft.save} extra={draft.dirty && <button type="button" className={btnGhost} onClick={draft.discard}>Discard</button>} />
 
       <Modal
         open={!!editing}

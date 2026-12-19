@@ -221,7 +221,7 @@ export const resources: Record<string, ResourceDef> = {
     toggles: [],
     nullable: ["url"],
     dateFields: {},
-    appearsOn: "/about#achievements",
+    appearsOn: "/#achievements",
   },
   testimonials: {
     key: "testimonials",
@@ -249,7 +249,7 @@ export const resources: Record<string, ResourceDef> = {
     toggles: [],
     nullable: ["avatar"],
     dateFields: {},
-    appearsOn: "/about#testimonials",
+    appearsOn: "/#testimonials",
   },
   stats: {
     key: "stats",

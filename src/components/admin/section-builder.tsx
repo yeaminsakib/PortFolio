@@ -1,12 +1,15 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { SaveBar } from "@/components/admin/save-bar";
+import { useDraft } from "@/components/admin/use-draft";
 import { ChevronDown, ChevronUp, Copy, ExternalLink, GripVertical, Pencil, Plus, Trash2 } from "lucide-react";
 import { createSection, deleteSection, duplicateSection, reorderSections, toggleSection } from "@/actions/cms";
 import { Badge, ConfirmDialog, EmptyState, Modal, Switch, btnGhost, btnPrimary, iconBtn, useSortable, useToast } from "@/components/admin/ui";
 import { Icon } from "@/lib/cms/icons";
+import { sectionContent } from "@/lib/cms/section-content";
 import { sectionTypeList } from "@/lib/cms/sections";
 import { cn } from "@/lib/utils";
 
@@ -17,38 +20,15 @@ const labelOf = (type: string) => sectionTypeList.find((s) => s.type === type)?.
 export function SectionBuilder({ pageKey, pagePath, initial }: { pageKey: string; pagePath: string; initial: SectionItem[] }) {
   const router = useRouter();
   const toast = useToast();
-  const [items, setItems] = useState(initial);
+  const draft = useDraft(initial, { toggle: (id) => toggleSection(id), reorder: (ids) => reorderSections(pageKey, ids) });
+  const items = draft.rows;
   const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState<SectionItem | null>(null);
   const [pending, start] = useTransition();
 
-  useEffect(() => setItems(initial), [initial]);
+  const sortable = useSortable(items, draft.reorder);
 
-  const reorder = (ids: string[]) => {
-    setItems((cur) => ids.map((id) => cur.find((s) => s.id === id)!));
-    start(async () => {
-      const res = await reorderSections(pageKey, ids);
-      if (!res.ok) {
-        toast.error(res.error ?? "Could not reorder.");
-        setItems(initial);
-      } else {
-        toast.success("Section order saved");
-        router.refresh();
-      }
-    });
-  };
-  const sortable = useSortable(items, reorder);
-
-  function toggle(s: SectionItem) {
-    setItems((cur) => cur.map((x) => (x.id === s.id ? { ...x, visible: !x.visible } : x)));
-    start(async () => {
-      const res = await toggleSection(s.id);
-      if (!res.ok) {
-        toast.error(res.error ?? "Could not update.");
-        setItems(initial);
-      } else router.refresh();
-    });
-  }
+  const toggle = (s: SectionItem) => draft.toggle(s.id, "visible");
 
   function add(type: string) {
     start(async () => {
@@ -121,6 +101,9 @@ export function SectionBuilder({ pageKey, pagePath, initial }: { pageKey: string
                 </span>
               </Link>
               <div className="ml-auto flex items-center gap-2">
+                {sectionContent[s.type] && (
+                  <Link href={sectionContent[s.type]!.href} className={cn(btnGhost, "px-2.5 py-1 text-xs")}>{sectionContent[s.type]!.label}</Link>
+                )}
                 <label className="flex items-center gap-1.5 text-[11px] text-subtle">
                   {s.visible ? "Visible" : "Hidden"}
                   <Switch checked={s.visible} onChange={() => toggle(s)} label={`Visible: ${s.title || labelOf(s.type)}`} />
@@ -133,6 +116,8 @@ export function SectionBuilder({ pageKey, pagePath, initial }: { pageKey: string
           ))}
         </ul>
       )}
+
+      <SaveBar dirty={draft.dirty} pending={draft.pending} error={draft.error} onSave={draft.save} extra={draft.dirty && <button type="button" className={btnGhost} onClick={draft.discard}>Discard</button>} />
 
       <Modal open={adding} onClose={() => setAdding(false)} title="Add a section" wide>
         <p className="mb-4 text-sm text-muted">Pick a block. You can edit its content on the next screen.</p>

@@ -1,7 +1,7 @@
 import { test, expect, note, creds } from "./helpers";
 
 test("public site and admin sign-in work in this browser", async ({ page }) => {
-  for (const url of ["/", "/about", "/professional", "/academic", "/blog", "/contact"]) {
+  for (const url of ["/", "/professional", "/academic", "/blog", "/contact"]) {
     expect((await page.goto(url))?.status()).toBe(200);
     await note(page, `${test.info().project.name}: ${url}`);
     await expect(page.locator("h1")).toBeVisible();

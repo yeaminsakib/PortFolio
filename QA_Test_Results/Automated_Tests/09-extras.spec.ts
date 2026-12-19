@@ -1,4 +1,4 @@
-import { test, expect, note, db, STATE, dialog, toast } from "./helpers";
+import { test, expect, note, db, STATE, dialog, toast, saveList, expectPublic } from "./helpers";
 
 test.use({ storageState: STATE });
 
@@ -58,9 +58,11 @@ test("menu reordering persists", async ({ page }) => {
   await page.goto("/admin/navigation");
   await note(page, "Move a menu item down and back up");
   await page.getByRole("button", { name: "Move down" }).first().click();
+  await saveList(page);
   await expect.poll(async () => (await order())[1]).toBe(before[0]);
   await page.reload();
   await page.getByRole("button", { name: "Move up" }).nth(1).click();
+  await saveList(page);
   await expect.poll(order).toEqual(before);
 });
 
@@ -80,4 +82,32 @@ test("replacing a media file keeps its address and serves the new bytes", async 
   await dialog(page).getByRole("button", { name: "Delete" }).click();
   await dialog(page).getByRole("button", { name: "Delete" }).click();
   await toast(page, /deleted/i);
+});
+
+test("nothing changes on the website until Save changes is pressed; Discard undoes", async ({ page }) => {
+  const s = await db.stat.create({ data: { value: "QA77", label: "QAPending", sortOrder: 999 } });
+  try {
+    await page.goto("/admin/content/stats");
+    const sw = page.getByRole("switch", { name: "Visible: QA77" });
+    const button = page.getByRole("button", { name: "Save changes" });
+    await expect(button).toBeDisabled();
+    await note(page, "Switch off: not saved yet");
+    await sw.click();
+    await expect(page.getByText("You have unsaved changes.")).toBeVisible();
+    await page.waitForTimeout(1500);
+    expect((await db.stat.findUniqueOrThrow({ where: { id: s.id } })).visible).toBe(true);
+    await page.getByRole("button", { name: "Discard" }).click();
+    await expect(sw).toHaveAttribute("aria-checked", "true");
+    await expect(button).toBeDisabled();
+    await sw.click();
+    await note(page, "Save: now the website updates");
+    await saveList(page);
+    expect((await db.stat.findUniqueOrThrow({ where: { id: s.id } })).visible).toBe(false);
+    await expectPublic(page, "/", "QAPending", false);
+    await sw.click();
+    await saveList(page);
+    await expectPublic(page, "/", "QAPending");
+  } finally {
+    await db.stat.delete({ where: { id: s.id } });
+  }
 });

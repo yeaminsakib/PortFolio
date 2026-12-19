@@ -8,7 +8,6 @@ import { site } from "@/lib/site";
 
 export const SYSTEM_PAGES = [
   { key: "home", path: "/", title: "Home", seoTitle: "", seoDescription: "" },
-  { key: "about", path: "/about", title: "About", seoTitle: "About", seoDescription: site.tagline },
   {
     key: "professional",
     path: "/professional",
@@ -67,7 +66,14 @@ export const DEFAULT_SECTIONS: Record<string, ReturnType<typeof sec>[]> = {
   home: [
     sec("hero"),
     sec("path-cards"),
+    sec("about"),
     sec("highlights"),
+    sec("skills"),
+    sec("experience"),
+    sec("education"),
+    sec("certifications"),
+    sec("achievements", { visible: false }),
+    sec("testimonials", { visible: false }),
     sec("cta", {
       title: "Have a site to secure, an app to build or a research idea to discuss?",
       description: "",
@@ -80,26 +86,6 @@ export const DEFAULT_SECTIONS: Record<string, ReturnType<typeof sec>[]> = {
         ],
       },
     }),
-  ],
-  about: [
-    sec("page-header", {
-      eyebrow: "About",
-      title: "About me",
-      description: site.tagline,
-      config: {
-        buttons: [
-          { label: "Get in touch", url: "/contact", style: "primary", icon: "ArrowRight", download: false },
-          { label: "Resume PDF", url: "{cvProfessional}", style: "secondary", icon: "Download", download: true },
-        ],
-      },
-    }),
-    sec("about"),
-    sec("skills"),
-    sec("experience"),
-    sec("education"),
-    sec("achievements", { visible: false }),
-    sec("certifications"),
-    sec("testimonials", { visible: false }),
   ],
   professional: [
     sec("page-header", {

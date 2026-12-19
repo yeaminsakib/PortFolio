@@ -1,4 +1,4 @@
-import { test, expect, note, db, STATE, dialog, toast, expectPublic } from "./helpers";
+import { test, expect, note, db, STATE, dialog, toast, expectPublic, saveList } from "./helpers";
 import type { Locator } from "@playwright/test";
 
 test.use({ storageState: STATE });
@@ -14,8 +14,8 @@ const cases: Case[] = [
   { key: "experience", singular: "experience", model: "experience", page: "/professional", title: "QARole", titleKey: "role", fill: { "Job title": "QARole", Company: "QACompany", "Start date": "2024-01", "End date": "2024-06" }, edit: ["Company", "company", "QACompanyEdited"] },
   { key: "education", singular: "qualification", model: "education", page: "/academic", title: "QADegree", titleKey: "degree", fill: { "Degree / program": "QADegree", Institution: "QAInstitute", Start: "2020-01", Completion: "2021-01" }, edit: ["Institution", "institution", "QAInstituteEdited"] },
   { key: "certifications", singular: "certification", model: "certification", page: "/academic", title: "QACert", titleKey: "title", fill: { "Certification name": "QACert", "Issuing organization": "QAIssuer", "Issue date": "2025-05-05", "Credential URL": "https://example.test/c" }, edit: ["Issuing organization", "issuer", "QAIssuerEdited"] },
-  { key: "achievements", singular: "achievement", model: "achievement", page: "/about", title: "QAAward", titleKey: "title", fill: { Title: "QAAward", Description: "QAAwardText" }, edit: ["Description", "description", "QAAwardEdited"], showSection: "achievements" },
-  { key: "testimonials", singular: "testimonial", model: "testimonial", page: "/about", title: "QAPerson", titleKey: "name", fill: { Name: "QAPerson", Quote: "QAQuote" }, edit: ["Quote", "quote", "QAQuoteEdited"], showSection: "testimonials" },
+  { key: "achievements", singular: "achievement", model: "achievement", page: "/", title: "QAAward", titleKey: "title", fill: { Title: "QAAward", Description: "QAAwardText" }, edit: ["Description", "description", "QAAwardEdited"], showSection: "achievements" },
+  { key: "testimonials", singular: "testimonial", model: "testimonial", page: "/", title: "QAPerson", titleKey: "name", fill: { Name: "QAPerson", Quote: "QAQuote" }, edit: ["Quote", "quote", "QAQuoteEdited"], showSection: "testimonials" },
   { key: "stats", singular: "statistic", model: "stat", page: "/", title: "QA99", titleKey: "value", fill: { Value: "QA99", Label: "QAStat" }, edit: ["Label", "label", "QAStatEdited"] },
   { key: "socials", singular: "social link", model: "socialLink", page: "/contact", title: "QASocial", titleKey: "label", fill: { Label: "QASocial", URL: "https://example.test/qa" }, edit: ["Label", "label", "QASocialEdited"] },
 ];
@@ -25,7 +25,7 @@ const field = (root: Locator, label: string) => root.getByLabel(new RegExp(`^${l
 for (const c of cases) {
   test(`${c.key}: create, read, update, hide, delete (UI, database and website)`, async ({ page }) => {
     const model = db[c.model] as any;
-    if (c.showSection) await db.section.updateMany({ where: { pageKey: "about", type: c.showSection }, data: { visible: true } });
+    if (c.showSection) await db.section.updateMany({ where: { pageKey: "home", type: c.showSection }, data: { visible: true } });
     const count = await model.count();
     await page.goto(`/admin/content/${c.key}`);
     await note(page, `${c.key}: empty form is rejected`);
@@ -62,6 +62,7 @@ for (const c of cases) {
 
     await note(page, `${c.key}: hide from website`);
     await page.getByRole("switch", { name: `Visible: ${title}` }).click();
+    await saveList(page);
     await expect.poll(async () => (await model.findUnique({ where: { id: row.id } })).visible).toBe(false);
     await expectPublic(page, c.page, title, false);
 
@@ -73,7 +74,7 @@ for (const c of cases) {
     await dialog(page).getByRole("button", { name: "Delete" }).click();
     await toast(page, /deleted/i);
     expect(await model.count()).toBe(count);
-    if (c.showSection) await db.section.updateMany({ where: { pageKey: "about", type: c.showSection }, data: { visible: false } });
+    if (c.showSection) await db.section.updateMany({ where: { pageKey: "home", type: c.showSection }, data: { visible: false } });
   });
 }
 
@@ -116,8 +117,10 @@ test("list reordering persists and reaches the website", async ({ page }) => {
   const before = (await db.service.findMany({ orderBy: { sortOrder: "asc" } })).map((s) => s.title);
   await note(page, "Move the first service down, then back");
   await page.getByRole("button", { name: "Move down" }).first().click();
+  await saveList(page);
   await expect.poll(async () => (await db.service.findMany({ orderBy: { sortOrder: "asc" } })).map((s) => s.title)[0]).toBe(before[1]);
   await page.reload();
   await page.getByRole("button", { name: "Move up" }).nth(1).click();
+  await saveList(page);
   await expect.poll(async () => (await db.service.findMany({ orderBy: { sortOrder: "asc" } })).map((s) => s.title)).toEqual(before);
 });

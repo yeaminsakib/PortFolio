@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
-import { FileText, FolderKanban, Image as ImageIcon, Inbox, LayoutDashboard, LayoutTemplate, ListTree, Settings, Wrench } from "lucide-react";
+import { FileText, FolderKanban, House, Image as ImageIcon, Inbox, LayoutDashboard, LayoutTemplate, ListTree, Settings, Wrench } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const groups = [
@@ -11,6 +11,7 @@ const groups = [
   {
     title: "Website",
     items: [
+      { href: "/admin/pages/home", label: "Home page", icon: House },
       { href: "/admin/pages", label: "Pages & sections", icon: LayoutTemplate },
       { href: "/admin/navigation", label: "Navigation", icon: ListTree },
       { href: "/admin/content", label: "Content", icon: Wrench },
@@ -33,7 +34,7 @@ export function AdminNav({ unread }: { unread: number }) {
   const isActive = (href: string) => {
     if (href === "/admin") return pathname === "/admin";
     // Section editors belong to "Pages & sections".
-    if (href === "/admin/pages") return pathname.startsWith("/admin/pages") || pathname.startsWith("/admin/sections");
+    if (href === "/admin/pages") return (pathname.startsWith("/admin/pages") && pathname !== "/admin/pages/home") || pathname.startsWith("/admin/sections");
     return pathname.startsWith(href);
   };
   return (

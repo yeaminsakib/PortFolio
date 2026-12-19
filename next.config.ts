@@ -10,9 +10,15 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // The test server builds into its own folder so it can run beside `npm run dev`.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   poweredByHeader: false,
   reactStrictMode: true,
   eslint: { ignoreDuringBuilds: true },
+  // The About page was merged into the home page; keep old links working.
+  async redirects() {
+    return [{ source: "/about", destination: "/#about", permanent: true }];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

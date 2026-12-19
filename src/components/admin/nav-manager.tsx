@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { SaveBar } from "@/components/admin/save-bar";
+import { useDraft } from "@/components/admin/use-draft";
 import { ChevronDown, ChevronUp, CornerDownRight, ExternalLink, GripVertical, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { deleteNavItem, reorderNav, saveNavItem, toggleNavItem } from "@/actions/cms";
 import { FieldForm, type Errors } from "@/components/admin/field-form";
@@ -20,15 +22,14 @@ function Group({ items, onReorder, render }: { items: NavRow[]; onReorder: (ids:
 export function NavManager({ initial, pages }: { initial: NavRow[]; pages: { label: string; path: string }[] }) {
   const router = useRouter();
   const toast = useToast();
-  const [rows, setRows] = useState(initial);
+  const draft = useDraft(initial, { toggle: (id) => toggleNavItem(id), reorder: (ids) => reorderNav(initial.find((r) => r.id === ids[0])!.location, ids) });
+  const rows = draft.rows;
   const [location, setLocation] = useState<"header" | "footer">("header");
   const [editing, setEditing] = useState<{ id: string | null; values: Values } | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState("");
   const [deleting, setDeleting] = useState<NavRow | null>(null);
   const [pending, start] = useTransition();
-
-  useEffect(() => setRows(initial), [initial]);
 
   const inLocation = useMemo(() => rows.filter((r) => r.location === location).sort((a, b) => a.sortOrder - b.sortOrder), [rows, location]);
   const top = inLocation.filter((r) => !r.parentId);
@@ -50,22 +51,6 @@ export function NavManager({ initial, pages }: { initial: NavRow[]; pages: { lab
     ];
   };
 
-  function reorder(ids: string[]) {
-    const slots = ids.map((id) => rows.find((r) => r.id === id)!.sortOrder).sort((a, b) => a - b);
-    const distinct = new Set(slots).size === slots.length;
-    setRows((rs) => rs.map((r) => (ids.includes(r.id) ? { ...r, sortOrder: distinct ? slots[ids.indexOf(r.id)] : (slots[0] ?? 0) + ids.indexOf(r.id) } : r)));
-    start(async () => {
-      const res = await reorderNav(location, ids);
-      if (!res.ok) {
-        toast.error(res.error ?? "Could not reorder.");
-        setRows(initial);
-      } else {
-        toast.success("Menu order saved");
-        router.refresh();
-      }
-    });
-  }
-
   function openEditor(row: NavRow | null, parentId = "") {
     setErrors({});
     setFormError("");
@@ -79,6 +64,7 @@ export function NavManager({ initial, pages }: { initial: NavRow[]; pages: { lab
       if (res.ok) {
         toast.success(editing.id ? "Menu item updated" : "Menu item added");
         setEditing(null);
+        if (editing.id) draft.forget(editing.id);
         router.refresh();
       } else {
         setErrors(res.fieldErrors ?? {});
@@ -87,16 +73,7 @@ export function NavManager({ initial, pages }: { initial: NavRow[]; pages: { lab
     });
   }
 
-  function toggle(row: NavRow) {
-    setRows((rs) => rs.map((r) => (r.id === row.id ? { ...r, visible: !r.visible } : r)));
-    start(async () => {
-      const res = await toggleNavItem(row.id);
-      if (!res.ok) {
-        toast.error(res.error ?? "Could not update.");
-        setRows(initial);
-      } else router.refresh();
-    });
-  }
+  const toggle = (row: NavRow) => draft.toggle(row.id, "visible");
 
   function remove() {
     if (!deleting) return;
@@ -162,12 +139,12 @@ export function NavManager({ initial, pages }: { initial: NavRow[]; pages: { lab
         <EmptyState title="This menu is empty" message="Add links to your pages, external sites or sections." action={<button type="button" className={btnPrimary} onClick={() => openEditor(null)}><Plus className="size-4" /> Add menu item</button>} />
       ) : (
         <ul className="space-y-2">
-          <Group items={top} onReorder={reorder} render={(row, i, s) => (
+          <Group items={top} onReorder={draft.reorder} render={(row, i, s) => (
             <li key={row.id} className="list-none space-y-2">
               <ul>{renderRow(row, i, top, s)}</ul>
               {childrenOf(row.id).length > 0 && (
                 <ul className="space-y-2">
-                  <Group items={childrenOf(row.id)} onReorder={reorder} render={(c, j, cs) => renderRow(c, j, childrenOf(row.id), cs, true)} />
+                  <Group items={childrenOf(row.id)} onReorder={draft.reorder} render={(c, j, cs) => renderRow(c, j, childrenOf(row.id), cs, true)} />
                 </ul>
               )}
             </li>
@@ -175,6 +152,8 @@ export function NavManager({ initial, pages }: { initial: NavRow[]; pages: { lab
         </ul>
       )}
       <p className="mt-6 text-xs text-subtle">{location === "header" ? "Dropdown items appear when visitors hover a top-level item, and are listed under it on mobile." : "The footer menu is shown in the “Quick links” column. Change columns under Settings → Footer."}</p>
+
+      <SaveBar dirty={draft.dirty} pending={draft.pending} error={draft.error} onSave={draft.save} extra={draft.dirty && <button type="button" className={btnGhost} onClick={draft.discard}>Discard</button>} />
 
       <Modal
         open={!!editing}

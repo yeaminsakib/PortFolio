@@ -2,7 +2,7 @@ import { test, expect, note, ROOT } from "./helpers";
 import AxeBuilder from "@axe-core/playwright";
 import fs from "node:fs";
 
-const pages = ["/", "/about", "/professional", "/academic", "/blog", "/contact", "/blog/wordpress-hardening-checklist", "/projects/ielts-cbt-platform", "/admin/login"];
+const pages = ["/", "/professional", "/academic", "/blog", "/contact", "/blog/wordpress-hardening-checklist", "/projects/ielts-cbt-platform", "/admin/login"];
 const out = `${ROOT}/QA_Test_Results/Automated_Tests/output`;
 
 test("load performance (local production build)", async ({ page }) => {

@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { SaveBar } from "@/components/admin/save-bar";
+import { useDraft } from "@/components/admin/use-draft";
 import { ExternalLink, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { deletePost, togglePostPublished } from "@/actions/posts";
 import { inputCls } from "@/components/admin/form-bits";
@@ -16,7 +18,8 @@ const fmt = (iso: string) => new Intl.DateTimeFormat("en-US", { dateStyle: "medi
 export function PostsManager({ initial, categories }: { initial: PostRow[]; categories: { value: string; label: string }[] }) {
   const router = useRouter();
   const toast = useToast();
-  const [rows, setRows] = useState(initial);
+  const draft = useDraft(initial, { toggle: (id) => togglePostPublished(id) });
+  const rows = draft.rows;
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("all");
   const [category, setCategory] = useState("");
@@ -24,7 +27,6 @@ export function PostsManager({ initial, categories }: { initial: PostRow[]; cate
   const [page, setPage] = useState(1);
   const [deleting, setDeleting] = useState<PostRow | null>(null);
   const [pending, start] = useTransition();
-  useEffect(() => setRows(initial), [initial]);
 
   const labelOf = (v: string) => categories.find((c) => c.value === v)?.label ?? v;
   const used = useMemo(() => [...new Set(rows.map((r) => r.category))], [rows]);
@@ -45,19 +47,7 @@ export function PostsManager({ initial, categories }: { initial: PostRow[]; cate
   const current = Math.min(page, pageCount);
   const visible = list.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
 
-  function toggle(r: PostRow) {
-    setRows((rs) => rs.map((x) => (x.id === r.id ? { ...x, published: !x.published } : x)));
-    start(async () => {
-      const res = await togglePostPublished(r.id);
-      if (!res.ok) {
-        toast.error(res.error ?? "Could not update.");
-        setRows(initial);
-      } else {
-        toast.success(r.published ? "Post unpublished" : "Post published");
-        router.refresh();
-      }
-    });
-  }
+  const toggle = (r: PostRow) => draft.toggle(r.id, "published");
 
   function remove() {
     if (!deleting) return;
@@ -131,6 +121,8 @@ export function PostsManager({ initial, categories }: { initial: PostRow[]; cate
           <Pagination page={current} pageCount={pageCount} total={list.length} onPage={setPage} />
         </>
       )}
+
+      <SaveBar dirty={draft.dirty} pending={draft.pending} error={draft.error} onSave={draft.save} extra={draft.dirty && <button type="button" className={btnGhost} onClick={draft.discard}>Discard</button>} />
 
       <ConfirmDialog open={!!deleting} title="Delete post?" message={<p>“{deleting?.title}” will be permanently deleted. This can’t be undone.</p>} busy={pending} onConfirm={remove} onCancel={() => setDeleting(null)} />
     </>

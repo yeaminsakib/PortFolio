@@ -1,4 +1,4 @@
-import { test, expect, note, db, STATE, dialog, toast, expectPublic, publicHtml } from "./helpers";
+import { test, expect, note, db, STATE, dialog, toast, expectPublic, publicHtml, saveList } from "./helpers";
 import type { Page } from "@playwright/test";
 
 test.use({ storageState: STATE });
@@ -9,10 +9,10 @@ const lab = (page: Page, l: string) => page.getByLabel(new RegExp(`^${l.replace(
 const settings: [group: string, label: string, value: string, url: string][] = [
   ["general", "Availability status text", "QAAvailability", "/"],
   ["header", "Button label", "QAHeaderCta", "/"],
-  ["footer", "Footer description", "QAFooterText", "/about"],
+  ["footer", "Footer description", "QAFooterText", "/professional"],
   ["contact", "Help text under the form", "QAContactHelp", "/contact"],
   ["blog", "Label of the “all” filter", "QAAllPosts", "/blog"],
-  ["seo", "Title template", "%s | QASEO", "/about"],
+  ["seo", "Title template", "%s | QASEO", "/professional"],
 ];
 for (const [group, label, value, url] of settings) {
   test(`settings/${group}: change shows on the website and can be restored`, async ({ page }) => {
@@ -33,6 +33,7 @@ for (const [group, label, value, url] of settings) {
 test("settings/banner and theme: banner appears; colour and font apply; invalid colour refused", async ({ page }) => {
   await page.goto("/admin/settings/banner");
   await page.getByRole("switch", { name: "Show the announcement banner" }).click();
+  await expect(page.getByRole("switch", { name: "Show the announcement banner" })).toHaveAttribute("aria-checked", "true");
   await lab(page, "Message").fill("QABanner");
   await save(page);
   await page.goto("/");
@@ -97,9 +98,16 @@ test("pages and sections: create, publish, add, edit, duplicate, reorder, hide, 
   await expect.poll(async () => (await rows()).length).toBe(3);
   const first = (await rows())[0]!.id;
   await page.getByRole("button", { name: "Move section down" }).first().click();
+  await saveList(page);
   await expect.poll(async () => (await rows())[1]!.id).toBe(first);
+  const hidden = async () => (await rows()).filter((s) => !s.visible).length;
+  expect(await hidden(), "a duplicate starts hidden").toBe(1);
   await page.getByRole("switch", { name: /^Visible:/ }).last().click();
-  await expect.poll(async () => (await rows()).filter((s) => !s.visible).length).toBe(1);
+  await saveList(page);
+  await expect.poll(hidden).toBe(0);
+  await page.getByRole("switch", { name: /^Visible:/ }).last().click();
+  await saveList(page);
+  await expect.poll(hidden).toBe(1);
   await page.getByRole("button", { name: "Delete section" }).last().click();
   await dialog(page).getByRole("button", { name: "Delete" }).click();
   await expect.poll(async () => (await rows()).length).toBe(2);
@@ -214,6 +222,7 @@ test("blog: validation, draft privacy, publish, edit, duplicate slug, delete", a
   await page.goto("/admin/posts");
   await note(page, "Publish from the list");
   await page.getByRole("switch", { name: /Published: QA Post/ }).click();
+  await saveList(page);
   await expect.poll(async () => (await page.request.get("/blog/qa-post")).status()).toBe(200);
   await page.goto("/blog/qa-post");
   await note(page, "Script tags and javascript: links must be neutralised");
@@ -271,6 +280,7 @@ test("projects: create, duplicate slug, edit, hide, delete", async ({ page }) =>
   await page.goto("/admin/projects");
   await note(page, "Hide, then delete");
   await page.getByRole("switch", { name: "Visible: QA Project Edited" }).click();
+  await saveList(page);
   await expect.poll(async () => (await page.request.get("/projects/qa-project")).status()).toBe(404);
   await page.getByRole("button", { name: "Delete QA Project Edited" }).click();
   await dialog(page).getByRole("button", { name: "Delete" }).click();

@@ -30,7 +30,7 @@ A personal portfolio with a built-in content management system (CMS). Visitors s
 | URL | Purpose |
 | --- | --- |
 | `/` | Home: headline, path cards, highlights |
-| `/about` | Biography, skills, experience, education, certifications |
+| `/about` | Redirects to the About part of the home page (`/#about`) |
 | `/professional` | For clients and recruiters: services, experience, projects, skills |
 | `/academic` | For scholarship committees and professors: education, research, projects |
 | `/blog`, `/blog/<slug>` | Articles |
@@ -133,7 +133,9 @@ A page is a stack of **sections** shown top to bottom.
 
 In text fields, `**text**` makes bold and `==text==` uses the accent colour. In button links, `{cvAcademic}` and `{cvProfessional}` point to the CV files set in General settings.
 
-**Hidden by default:** on the About page, *Milestones & recognition* (achievements) and *Kind words* (testimonials) are switched off. Turn them on after adding entries.
+**Hidden by default:** on the home page, *Milestones & recognition* (achievements) and *Kind words* (testimonials) are switched off. Turn them on after adding entries.
+
+**Home page:** *Home page* in the admin menu lists every block of the home page, including the About, skills, experience, education and certification blocks. The pencil edits a block; the *Edit …* button on list blocks opens the items shown inside it.
 
 ### 4.2 Creating a page
 
@@ -152,15 +154,17 @@ Choose the **header** or **footer** menu, then **Add menu item**. A link can be 
 
 Each list supports search, filter, sort, show/hide, drag ordering and add/edit/delete.
 
+Show/hide switches, feature flags, publish switches and ordering on the content, navigation, page section, blog and project lists are held until you press **Save changes** at the bottom of the screen (**Discard** undoes them). Editor forms have their own Save button. Adding, deleting and duplicating still take effect as soon as you confirm.
+
 | List | Required fields | Appears on |
 | --- | --- | --- |
-| Skills | Category, name | `/professional#skills`, `/about`; featured skills feed the home toolbox |
+| Skills | Category, name | `/professional#skills`, `/`; featured skills feed the home toolbox |
 | Services | Title, description | `/professional#services` |
-| Experience | Job title, company | `/professional#experience`, `/about` |
-| Education | Degree, institution | `/academic#education`, `/about` |
-| Certifications | Name | `/academic#credentials`, `/about` |
-| Achievements | Title | `/about` (section hidden by default) |
-| Testimonials | Name, quote | `/about` (section hidden by default) |
+| Experience | Job title, company | `/professional#experience`, `/` |
+| Education | Degree, institution | `/academic#education`, `/` |
+| Certifications | Name | `/academic#credentials`, `/` |
+| Achievements | Title | `/` (section hidden by default) |
+| Testimonials | Name, quote | `/` (section hidden by default) |
 | Statistics | Value, label | Home page |
 | Social links | Platform, label, URL | Footer and `/contact` |
 

@@ -45,6 +45,12 @@ export async function note(page: Page, text: string) {
 
 export const dialog = (page: Page): Locator => page.getByRole("dialog").last();
 export const toast = (page: Page, text: string | RegExp) => expect(page.getByRole("status").filter({ hasText: text }).first()).toBeVisible();
+/** List screens hold switch and order changes until Save is pressed. */
+export async function saveList(page: Page) {
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Changes saved" }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save changes" })).toBeDisabled();
+}
 export async function publicHtml(page: Page, url: string) {
   return (await page.request.get(`${url}${url.includes("?") ? "&" : "?"}qa=${Date.now()}`)).text();
 }

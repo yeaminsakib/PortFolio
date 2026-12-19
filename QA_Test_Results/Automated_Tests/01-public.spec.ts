@@ -1,6 +1,6 @@
 import { test, expect, note, db, ROOT } from "./helpers";
 
-const pages = ["/", "/about", "/professional", "/academic", "/blog", "/contact"];
+const pages = ["/", "/professional", "/academic", "/blog", "/contact"];
 
 for (const url of pages) {
   test(`page ${url} loads, survives refresh, one h1, no broken images`, async ({ page }) => {
@@ -93,6 +93,8 @@ test("blog: search, category tabs and opening an article", async ({ page }) => {
 
 test("blog article: table of contents jumps to headings and a view is counted", async ({ page }) => {
   const post = (await db.post.findFirstOrThrow({ where: { published: true } }));
+  // the site counts one view per visitor per post per hour, so use an address no other test used
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": "10.77.0.1" });
   const counted = page.waitForResponse((r) => r.url().endsWith(`/api/posts/${post.slug}/view`));
   await page.goto(`/blog/${post.slug}`);
   expect((await counted).status()).toBeLessThan(300);

@@ -3,7 +3,7 @@ import fs from "node:fs";
 
 const widths = [1920, 1440, 1366, 1280, 768, 430, 390, 360];
 const shots = `${ROOT}/QA_Test_Results/Screenshots`;
-const publicPages = ["/", "/about", "/professional", "/academic", "/blog", "/contact", "/blog/wordpress-hardening-checklist", "/projects/ielts-cbt-platform"];
+const publicPages = ["/", "/professional", "/academic", "/blog", "/contact", "/blog/wordpress-hardening-checklist", "/projects/ielts-cbt-platform"];
 const adminPages = ["/admin", "/admin/pages", "/admin/pages/home", "/admin/content/skills", "/admin/content/experience", "/admin/media", "/admin/settings/theme", "/admin/posts", "/admin/posts/new", "/admin/projects", "/admin/inbox", "/admin/navigation"];
 
 async function overflow(page: import("@playwright/test").Page) {

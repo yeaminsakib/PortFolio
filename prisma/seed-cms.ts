@@ -80,10 +80,7 @@ async function main() {
   await seedIfEmpty("navigation", () => prisma.navItem.count(), async () => {
     for (const location of ["header", "footer"] as const) {
       await prisma.navItem.createMany({
-        data: [
-          ...navItems.map((n, i) => ({ location, label: n.label, url: n.href, sortOrder: i })),
-          { location, label: "About", url: "/about", sortOrder: navItems.length, visible: false },
-        ],
+        data: navItems.map((n, i) => ({ location, label: n.label, url: n.href, sortOrder: i })),
       });
     }
   });

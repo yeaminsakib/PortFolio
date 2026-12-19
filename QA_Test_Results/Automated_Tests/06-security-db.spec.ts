@@ -41,7 +41,7 @@ test("database integrity and foreign keys", async () => {
 });
 
 test("if the database is unavailable, errors do not leak internals", async ({ page }) => {
-  const child = spawn("npx next start -p 3101", { cwd: ROOT, shell: true, env: { ...process.env, DATABASE_URL: "file:./no-such-dir/x.db", AUTH_SECRET: "x".repeat(48) } });
+  const child = spawn("npx next start -p 3101", { cwd: ROOT, shell: true, env: { ...process.env, NEXT_DIST_DIR: ".next-qa", DATABASE_URL: "file:./no-such-dir/x.db", AUTH_SECRET: "x".repeat(48) } });
   try {
     await expect.poll(async () => page.request.get("http://localhost:3101/robots.txt").then(() => true, () => false), { timeout: 60_000 }).toBe(true);
     const api = await page.request.post("http://localhost:3101/api/contact", { headers: { "x-forwarded-for": "10.6.0.9" }, data: { inquiryType: "GENERAL", name: "DB Down", email: "down@example.test", message: "database is not reachable right now" } });
@@ -99,7 +99,7 @@ test.describe("sessions", () => {
     await page.goto("/admin/content/skills");
     const [req] = await Promise.all([
       page.waitForRequest((r) => r.method() === "POST" && !!r.headers()["next-action"]),
-      page.getByRole("switch", { name: /^Visible:/ }).first().click(),
+      page.getByRole("switch", { name: /^Visible:/ }).first().click().then(() => page.getByRole("button", { name: "Save changes" }).click()),
     ]);
     const state = async () => (await db.skill.findMany({ orderBy: { id: "asc" } })).map((s) => +s.visible).join("");
     await expect.poll(async () => (await state()).includes("0")).toBe(true);
@@ -108,6 +108,7 @@ test.describe("sessions", () => {
     console.log("CSRF replay status", replay.status());
     expect(await state()).toBe(before);
     await page.getByRole("switch", { name: /^Visible:/ }).first().click();
+    await page.getByRole("button", { name: "Save changes" }).click();
   });
 
   test("very long page name is rejected", async ({ page }) => {

@@ -28,6 +28,13 @@ const env = {
   NEXT_PUBLIC_SITE_URL: "http://localhost:3100",
   AUTH_SECRET: crypto.randomBytes(48).toString("base64"),
   RESEND_API_KEY: "", SMTP_HOST: "", // never send real email from tests
+  NEXT_DIST_DIR: ".next-qa",
 };
-execSync("npx next build", { env, stdio: "inherit" });
+// Next rewrites these two files to point at whichever build folder it used; put them back.
+const keep = ["tsconfig.json", "next-env.d.ts"].filter((f) => fs.existsSync(f)).map((f) => [f, fs.readFileSync(f)]);
+try {
+  execSync("npx next build", { env, stdio: "inherit" });
+} finally {
+  for (const [f, content] of keep) fs.writeFileSync(f, content);
+}
 spawn("npx next start -p 3100", { env, stdio: "inherit", shell: true });
