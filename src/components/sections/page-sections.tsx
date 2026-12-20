@@ -8,6 +8,7 @@ import { ThesisCard, type Thesis } from "@/components/academic/thesis-card";
 import { Hero, type HeroConfig } from "@/components/home/hero";
 import { DualPath, type PathCard } from "@/components/home/dual-path";
 import { Bento, type HighlightsConfig } from "@/components/home/bento";
+import { BadgeCards } from "@/components/badge-cards";
 import { BlogIndex } from "@/components/blog/blog-index";
 import { PostCard } from "@/components/blog/post-card";
 import { ContactForm } from "@/components/contact/contact-form";
@@ -259,6 +260,29 @@ export async function PageSections({ pageKey, contactTab }: { pageKey: string; c
       case "certifications": {
         const langs = (c.languages ?? []) as { name: string; level: string }[];
         const showLangs = c.showLanguages && langs.length > 0;
+        const when = (x: (typeof data.certifications)[number]) => (x.issueDate ?? x.createdAt).getTime();
+        const certs = c.order === "newest" ? [...data.certifications].sort((a, b) => when(b) - when(a)) : data.certifications;
+        const dateText = (x: (typeof certs)[number]) => x.dateLabel || (x.issueDate ? String(x.issueDate.getUTCFullYear()) : "");
+        if (c.layout === "cards") {
+          node = (
+            <Section id={id} className={tight}>
+              {heading}
+              <BadgeCards items={certs.map((x) => ({ id: x.id, title: x.title, issuer: x.issuer, date: dateText(x), description: x.description, image: x.file ?? "", url: x.credentialUrl ?? "" }))} />
+              {showLangs && (
+                <p className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
+                  <Languages className="size-4 text-accent" aria-hidden />
+                  {langs.map((l) => (
+                    <span key={l.name}>
+                      {l.name} <span className="font-mono text-xs text-subtle">{l.level}</span>
+                    </span>
+                  ))}
+                </p>
+              )}
+              {c.note && <p className="mt-3 text-xs text-muted">{c.note}</p>}
+            </Section>
+          );
+          break;
+        }
         node = (
           <Section id={id} className={tight}>
             <div className="grid gap-12 lg:grid-cols-[1fr_1.6fr]">
@@ -283,7 +307,7 @@ export async function PageSections({ pageKey, contactTab }: { pageKey: string; c
                 {!showLangs && c.note && <p className="text-xs text-muted">{c.note}</p>}
               </div>
               <Stagger className="space-y-3">
-                {data.certifications.map((x) => (
+                {certs.map((x) => (
                   <StaggerItem key={x.id}>
                     <div className="glass flex gap-5 rounded-2xl p-5 transition-colors hover:border-line-strong">
                       <span className="w-16 shrink-0 pt-0.5 font-mono text-xs text-subtle">{x.dateLabel || (x.issueDate ? String(x.issueDate.getUTCFullYear()) : "")}</span>

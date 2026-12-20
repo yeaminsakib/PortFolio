@@ -66,12 +66,12 @@ export const DEFAULT_SECTIONS: Record<string, ReturnType<typeof sec>[]> = {
   home: [
     sec("hero"),
     sec("path-cards"),
+    sec("certifications", { title: "Certifications & badges", config: { layout: "cards", order: "newest" } }),
     sec("about"),
     sec("highlights"),
     sec("skills"),
     sec("experience"),
     sec("education"),
-    sec("certifications"),
     sec("achievements", { visible: false }),
     sec("testimonials", { visible: false }),
     sec("cta", {

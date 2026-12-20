@@ -337,10 +337,30 @@ export const sectionDefs: Record<string, SectionDef> = {
   certifications: {
     type: "certifications",
     label: "Certifications",
-    description: "Certifications, training and activities (Content → Certifications).",
+    description: "Certifications, badges and training. Add them under Content → Certifications.",
     icon: "Award",
     uses: { eyebrow: true, title: true },
     fields: [
+      {
+        name: "layout",
+        label: "Layout",
+        type: "select",
+        required: true,
+        options: [
+          { value: "list", label: "Simple list" },
+          { value: "cards", label: "Badge cards with pictures" },
+        ],
+      },
+      {
+        name: "order",
+        label: "Order",
+        type: "select",
+        required: true,
+        options: [
+          { value: "manual", label: "Same order as in Content → Certifications" },
+          { value: "newest", label: "Newest first" },
+        ],
+      },
       show("showLanguages", "Show the languages card"),
       { name: "languagesTitle", label: "Languages card title", type: "text" },
       {
@@ -362,6 +382,8 @@ export const sectionDefs: Record<string, SectionDef> = {
       eyebrow: "Recognition",
       title: "Certifications, training & activities",
       config: {
+        layout: "list",
+        order: "manual",
         showLanguages: true,
         languagesTitle: "Languages",
         languages: [
