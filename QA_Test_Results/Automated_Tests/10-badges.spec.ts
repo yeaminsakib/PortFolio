@@ -7,6 +7,9 @@ test("a certification added in admin shows as a badge card on the home page", as
   await page.route(image, (route) => route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><circle cx="60" cy="60" r="50" fill="#059669"/></svg>' }));
 
   await page.goto("/admin/content/certifications");
+  // The home section ships as a list; this test covers the optional card layout with pictures.
+  const section = await db.section.findFirstOrThrow({ where: { pageKey: "home", type: "certifications" } });
+  await db.section.update({ where: { id: section.id }, data: { config: { ...(section.config as object), layout: "cards", order: "newest" } } });
   await note(page, "add a TryHackMe style badge");
   await page.getByRole("button", { name: "Add certification" }).first().click();
   const d = dialog(page);
@@ -25,5 +28,6 @@ test("a certification added in admin shows as a badge card on the home page", as
   await expect(card.getByRole("img", { name: "QABadge badge" })).toHaveJSProperty("naturalWidth", 120);
   await expect(card.getByRole("link", { name: /View credential/ })).toHaveAttribute("href", "https://example.test/proof");
 
+  await db.section.update({ where: { id: section.id }, data: { config: section.config as object } });
   await db.certification.deleteMany({ where: { title: "QABadge" } }); // test copy of the database only
 });

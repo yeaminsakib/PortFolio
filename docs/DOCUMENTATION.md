@@ -137,7 +137,7 @@ In text fields, `**text**` makes bold and `==text==` uses the accent colour. In 
 
 **Home page:** *Home page* in the admin menu lists every block of the home page, including the About, skills, experience, education and certification blocks. The pencil edits a block; the *Edit …* button on list blocks opens the items shown inside it.
 
-**Certifications & badges:** add each one under *Content → Certifications* (name, issuer, date, *Credential URL* for the proof link, and a badge picture). The home page shows them as cards, newest first. *Layout* and *Order* can be changed in that section of the home page.
+**Certifications & badges:** add each one under *Content → Certifications* (name, issuer, date, *Credential URL* for the proof link, and a badge picture). The home page lists them the same way as the Academic page. In that section of the home page, *Layout* can switch to badge cards with pictures and *Order* to newest first.
 
 ### 4.2 Creating a page
 
