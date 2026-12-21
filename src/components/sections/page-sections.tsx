@@ -9,6 +9,7 @@ import { Hero, type HeroConfig } from "@/components/home/hero";
 import { DualPath, type PathCard } from "@/components/home/dual-path";
 import { Bento, type HighlightsConfig } from "@/components/home/bento";
 import { BadgeCards } from "@/components/badge-cards";
+import { PageMenu, type PageMenuItem } from "@/components/page-menu";
 import { BlogIndex } from "@/components/blog/blog-index";
 import { PostCard } from "@/components/blog/post-card";
 import { ContactForm } from "@/components/contact/contact-form";
@@ -24,7 +25,7 @@ import { Markdown } from "@/components/markdown";
 import { Icon, PlatformIcon } from "@/lib/cms/icons";
 import { getPageSections, getSettings, getSocials, loadSectionData, resolveUrl, type SectionRow } from "@/lib/cms/data";
 import { formatPeriod } from "@/lib/cms/resources";
-import { getSectionDef, type DataKey } from "@/lib/cms/sections";
+import { NO_MENU_TYPES, getSectionDef, type DataKey } from "@/lib/cms/sections";
 import { toPostCard, toProjectCard } from "@/lib/types";
 import { cn, toLines, toList } from "@/lib/utils";
 
@@ -64,20 +65,38 @@ function Buttons({ list, cv, className }: { list: Button[] | undefined; cv: { cv
  * Renders every visible section of a page, in the order set in the admin panel.
  * All text, images and lists come from the database.
  */
+const clip = (s: string) => (s.length > 22 ? `${s.slice(0, 21)}…` : s);
+const sentence = (s: string) => s.replace(/[-_]+/g, " ").replace(/^./, (c) => c.toUpperCase());
+
 export async function PageSections({ pageKey, contactTab }: { pageKey: string; contactTab?: "FREELANCE" | "ACADEMIC" }) {
   const sections = await getPageSections(pageKey);
   const needs = new Set<DataKey>();
   for (const s of sections) for (const k of getSectionDef(s.type)?.needs ?? []) needs.add(k);
 
-  const [data, general, blog, contactSettings, socials] = await Promise.all([
+  const [data, general, blog, contactSettings, socials, header] = await Promise.all([
     loadSectionData(needs),
     getSettings("general"),
     getSettings("blog"),
     getSettings("contact"),
     getSocials(),
+    getSettings("header"),
   ]);
   const cv = { cvAcademic: general.cvAcademic, cvProfessional: general.cvProfessional };
   const categoryLabel = (v: string) => blog.categories.find((c) => c.value === v)?.label ?? v;
+
+  // Sections that can be jumped to from the "on this page" menu. One without an anchor gets its type as id.
+  const menu: (PageMenuItem & { sectionId: string })[] = [];
+  const used = new Set<string>();
+  const autoId = new Map<string, string>();
+  for (const s of sections) {
+    const mc = s.config as Cfg;
+    if (NO_MENU_TYPES.has(s.type) || mc.inMenu === false || !(s.anchor || s.eyebrow || s.title || mc.menuLabel)) continue;
+    let id = s.anchor || s.type;
+    for (let n = 2; used.has(id); n++) id = `${s.anchor || s.type}-${n}`;
+    used.add(id);
+    if (!s.anchor) autoId.set(s.id, id);
+    menu.push({ id, sectionId: s.id, label: clip(String(mc.menuLabel ?? "").trim() || s.eyebrow || s.title || sentence(s.anchor)) });
+  }
 
   const out: React.ReactNode[] = [];
   sections.forEach((s, i) => {
@@ -85,7 +104,7 @@ export async function PageSections({ pageKey, contactTab }: { pageKey: string; c
     // The first block under a page header sits closer to it.
     const tight = prev?.type === "page-header" ? "pt-6" : undefined;
     const c = s.config as Cfg;
-    const id = s.anchor || undefined;
+    const id = s.anchor || autoId.get(s.id) || undefined;
     const heading = (s.eyebrow || s.title) && <SectionHeading eyebrow={s.eyebrow} title={s.title} description={s.description ? <Inline text={s.description} /> : undefined} />;
     let node: React.ReactNode = null;
 
@@ -771,7 +790,12 @@ export async function PageSections({ pageKey, contactTab }: { pageKey: string; c
   });
 
   if (out.length === 0) return null;
-  return <>{out}</>;
+  return (
+    <>
+      {header.showSectionMenu && menu.length >= 2 && <PageMenu items={menu.map(({ id, label }) => ({ id, label }))} />}
+      {out}
+    </>
+  );
 }
 
 /** Plain pass-through; kept as a seam so a failing block can later be isolated without touching the renderer. */

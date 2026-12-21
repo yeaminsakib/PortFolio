@@ -134,13 +134,15 @@ export interface HeaderSettings {
   ctaLabel: string;
   ctaUrl: string;
   showThemeToggle: boolean;
+  showSectionMenu: boolean;
 }
-export const headerDefaults: HeaderSettings = { showCta: true, ctaLabel: "Let's talk", ctaUrl: "/contact", showThemeToggle: true };
+export const headerDefaults: HeaderSettings = { showCta: true, ctaLabel: "Let's talk", ctaUrl: "/contact", showThemeToggle: true, showSectionMenu: true };
 const headerFields: Field[] = [
   { name: "showCta", label: "Show the call-to-action button", type: "boolean", span: 2 },
   { name: "ctaLabel", label: "Button label", type: "text" },
   { name: "ctaUrl", label: "Button link", type: "url" },
   { name: "showThemeToggle", label: "Show the light/dark toggle", type: "boolean", span: 2 },
+  { name: "showSectionMenu", label: "Show the “on this page” menu under the header", type: "boolean", span: 2, hint: "A second menu listing the sections of the page being read. It appears only on pages with at least two sections." },
 ];
 
 // ─── Footer ─────────────────────────────────────────────────────────────────

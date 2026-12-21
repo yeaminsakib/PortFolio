@@ -139,6 +139,8 @@ In text fields, `**text**` makes bold and `==text==` uses the accent colour. In 
 
 **Certifications & badges:** add each one under *Content → Certifications* (name, issuer, date, *Credential URL* for the proof link, and a badge picture). The home page lists them the same way as the Academic page. In that section of the home page, *Layout* can switch to badge cards with pictures and *Order* to newest first.
 
+**“On this page” menu:** the small menu under the header lists the sections of the page being read, in the page’s order. In each section’s editor, *Page menu* sets the label (empty = the small label above the title, then the title) and can leave the section out. Turn the whole menu off under *Settings → Header*.
+
 ### 4.2 Creating a page
 
 1. **Pages & sections → New page**, enter a name and URL. The page starts as a draft.

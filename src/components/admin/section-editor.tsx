@@ -10,7 +10,7 @@ import { FieldForm, type Errors } from "@/components/admin/field-form";
 import { SaveBar } from "@/components/admin/save-bar";
 import { btnGhost, useToast } from "@/components/admin/ui";
 import type { Field, Values } from "@/lib/cms/fields";
-import { sectionDefs } from "@/lib/cms/sections";
+import { NO_MENU_TYPES, menuFields, sectionDefs } from "@/lib/cms/sections";
 
 export function SectionEditor({
   id,
@@ -96,6 +96,13 @@ export function SectionEditor({
           <section className="glass rounded-3xl p-6">
             <h2 className="mb-4 text-sm font-semibold">{def.label} content</h2>
             <FieldForm fields={def.fields} values={config} onChange={setConfig} errors={errors} path="config" idPrefix="cfg" />
+          </section>
+        )}
+        {!NO_MENU_TYPES.has(type) && (
+          <section className="glass rounded-3xl p-6">
+            <h2 className="mb-1 text-sm font-semibold">Page menu</h2>
+            <p className="mb-4 text-xs text-muted">The small menu under the header lists this page’s sections. Changing a label here changes it on the website.</p>
+            <FieldForm fields={menuFields} values={config} onChange={setConfig} errors={errors} path="config" idPrefix="menu" />
           </section>
         )}
         <section className="glass rounded-3xl p-6">

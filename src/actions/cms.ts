@@ -5,6 +5,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 import { buildZod, zodErrors, type Values } from "@/lib/cms/fields";
+import { NO_MENU_TYPES, menuFields } from "@/lib/cms/sections";
 import { resources, toDbData } from "@/lib/cms/resources";
 import { getSectionDef } from "@/lib/cms/sections";
 import { isSettingGroup, settingGroups } from "@/lib/cms/settings";
@@ -154,7 +155,7 @@ export async function saveSection(id: string, meta: Values, config: Values): Pro
   if (!section || !def) return fail("Section not found.");
 
   const m = sectionMetaSchema.safeParse(meta);
-  const c = buildZod(def.fields).safeParse(config);
+  const c = buildZod(NO_MENU_TYPES.has(section.type) ? def.fields : [...def.fields, ...menuFields]).safeParse(config);
   if (!m.success || !c.success) {
     const errors = { ...(m.success ? {} : zodErrors(m.error)), ...(c.success ? {} : Object.fromEntries(Object.entries(zodErrors(c.error)).map(([k, v]) => [`config.${k}`, v]))) };
     return fail("Please fix the highlighted fields.", errors);

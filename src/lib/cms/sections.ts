@@ -646,6 +646,16 @@ export const sectionDefs: Record<string, SectionDef> = {
 
 export const sectionTypeList = Object.values(sectionDefs);
 
+/** Blocks that never get a link in the "on this page" menu. */
+export const NO_MENU_TYPES = new Set(["hero", "page-header", "cta"]);
+
+/** Stored in every section's config; edited in the section editor under "Page menu". */
+export const menuFields: Field[] = [
+  { name: "inMenu", label: "Show this section in the “on this page” menu", type: "boolean", span: 2 },
+  { name: "menuLabel", label: "Menu label", type: "text", span: 2, hint: "Leave empty to use the small label above the title, or the title." },
+];
+export const menuDefaults: Values = { inMenu: true, menuLabel: "" };
+
 export function getSectionDef(type: string): SectionDef | undefined {
   return sectionDefs[type];
 }
