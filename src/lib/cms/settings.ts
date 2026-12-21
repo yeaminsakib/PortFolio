@@ -256,6 +256,8 @@ export interface ContactSettings {
   showPhone: boolean;
   showLocation: boolean;
   showLocalTime: boolean;
+  showMap: boolean;
+  mapAddress: string;
   mapUrl: string;
   mapLabel: string;
   availabilityStatus: "available" | "busy" | "unavailable" | "none";
@@ -280,8 +282,10 @@ export const contactDefaults: ContactSettings = {
   showPhone: true,
   showLocation: true,
   showLocalTime: true,
+  showMap: true,
+  mapAddress: "",
   mapUrl: "",
-  mapLabel: "View on map",
+  mapLabel: "Open in Google Maps",
   availabilityStatus: "none",
   availabilityNote: "",
   showSocials: true,
@@ -305,8 +309,10 @@ const contactFields: Field[] = [
   { name: "showLocation", label: "Show location", type: "boolean" },
   { name: "showLocalTime", label: "Show local time", type: "boolean" },
   { name: "showSocials", label: "Show social links", type: "boolean" },
-  { name: "mapUrl", label: "Map / location URL", type: "url", hint: "Google Maps share link, shown as a button." },
-  { name: "mapLabel", label: "Map button label", type: "text" },
+  { name: "showMap", label: "Show a Google map on the contact page", type: "boolean", span: 2 },
+  { name: "mapAddress", label: "Place shown on the map", type: "text", span: 2, hint: "An address or place name, e.g. “Dhaka, Bangladesh”. Empty = the location from General settings. You can also paste Google Maps → Share → Embed a map (the iframe code or its link) for an exact pin." },
+  { name: "mapUrl", label: "“Open in Google Maps” link", type: "url", span: 2, hint: "Optional. A Google Maps share link. Empty = a search for the place above." },
+  { name: "mapLabel", label: "Link label under the map", type: "text", span: 2 },
   {
     name: "availabilityStatus",
     label: "Availability indicator",

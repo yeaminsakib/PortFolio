@@ -10,6 +10,7 @@ import { DualPath, type PathCard } from "@/components/home/dual-path";
 import { Bento, type HighlightsConfig } from "@/components/home/bento";
 import { BadgeCards } from "@/components/badge-cards";
 import { PageMenu, type PageMenuItem } from "@/components/page-menu";
+import { MapEmbed, mapEmbedSrc } from "@/components/contact/map-embed";
 import { BlogIndex } from "@/components/blog/blog-index";
 import { PostCard } from "@/components/blog/post-card";
 import { ContactForm } from "@/components/contact/contact-form";
@@ -671,13 +672,22 @@ export async function PageSections({ pageKey, contactTab }: { pageKey: string; c
       case "contact-form":
         node = (
           <section id={id} className="mx-auto grid max-w-6xl gap-8 px-6 pb-28 lg:grid-cols-[1.6fr_1fr]">
-            <Reveal>
-              {contactSettings.formEnabled ? (
-                <ContactForm key={contactTab} initialTab={contactTab ?? "FREELANCE"} config={contactSettings} />
-              ) : (
-                <div className="glass rounded-3xl p-8 text-sm text-muted">{contactSettings.disabledMessage}</div>
-              )}
-            </Reveal>
+            <div className="space-y-6">
+              <Reveal>
+                {contactSettings.formEnabled ? (
+                  <ContactForm key={contactTab} initialTab={contactTab ?? "FREELANCE"} config={contactSettings} />
+                ) : (
+                  <div className="glass rounded-3xl p-8 text-sm text-muted">{contactSettings.disabledMessage}</div>
+                )}
+              </Reveal>
+                {contactSettings.showMap && (() => {
+                  const src = mapEmbedSrc(contactSettings.mapAddress, general.location);
+                  if (!src) return null;
+                  const place = /^https?:\/\//i.test(contactSettings.mapAddress.trim()) || contactSettings.mapAddress.includes("<iframe") ? general.location : contactSettings.mapAddress.trim() || general.location;
+                  const openUrl = contactSettings.mapUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`;
+                  return <MapEmbed src={src} openUrl={openUrl} label={contactSettings.mapLabel || "Open in Google Maps"} />;
+                })()}
+            </div>
 
             <Reveal delay={0.1} className="space-y-4">
               {contactSettings.availabilityStatus !== "none" && (

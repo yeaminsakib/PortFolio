@@ -141,6 +141,8 @@ In text fields, `**text**` makes bold and `==text==` uses the accent colour. In 
 
 **“On this page” menu:** the small menu under the header lists the sections of the page being read, in the page’s order. In each section’s editor, *Page menu* sets the label (empty = the small label above the title, then the title) and can leave the section out. Turn the whole menu off under *Settings → Header*.
 
+**Contact map:** *Settings → Contact page* has *Show a Google map* and *Place shown on the map* (an address, or the iframe code from Google Maps → Share → Embed a map). The map sits under the contact form; empty place = the location from General settings.
+
 ### 4.2 Creating a page
 
 1. **Pages & sections → New page**, enter a name and URL. The page starts as a draft.

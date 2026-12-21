@@ -11,7 +11,7 @@ export const creds = () => JSON.parse(fs.readFileSync(`${AUTH}/creds.json`, "utf
 
 /** `page` that records uncaught errors, console errors and 5xx responses; any of them fails the test. */
 export const test = base.extend<{ allowErrors: RegExp[] }>({
-  allowErrors: [[/Failed to load resource/], { option: true }],
+  allowErrors: [[/Failed to load resource/, /maps\.googleapis\.com/], { option: true }], // the second is noise from inside Google's own map frame
   page: async ({ page, allowErrors }, use, info) => {
     const problems: string[] = [];
     page.on("pageerror", (e) => problems.push(`pageerror ${page.url()} :: ${e.message}`));
