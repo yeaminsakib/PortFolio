@@ -29,3 +29,6 @@ QA_Test_Results/Screenshots/
 
 # separate build folder used by the tests
 .next-qa/
+
+# personal guide, kept only on this computer
+docs/Portfolio_Guide.pdf
